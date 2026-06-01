@@ -718,9 +718,9 @@ def devolver_libro(prestamo_id: int, session: SessionDep):
 @app.get("/prestamos/", response_model=dict, tags=["Prestamos"])
 def listar_prestamos(
     session: SessionDep,
-    solo_activos: bool = Query(True, description="True = solo prestamos activos, False = todos"),
+    solo_activos: bool = Query(True, description="true/false"),
     offset: int = Query(0, ge=0),
-    limit: int = Query(20, ge=1, le=100)
+    limit: int = Query(20, ge=1, le=500)
 ):
     """
     Lista los préstamos registrados en el sistema.

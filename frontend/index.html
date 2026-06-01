@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biblioteca — Sistema de Gestión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ============================================================
+   VARIABLES Y RESET
+   ============================================================ */
+:root {
+  --bg:        #f0f4fa;
+  --surface:   #ffffff;
+  --border:    #cbd5e1;
+  --text:      #0f172a;
+  --muted:     #64748b;
+  --accent:    #1e40af;
+  --accent-lt: #eef2ff;
+  --danger:    #b91c1c;
+  --danger-lt: #fee2e2;
+  --warn:      #b45309;
+  --warn-lt:   #fff3e6;
+  --info:      #0369a1;
+  --info-lt:   #e0f2fe;
+  --success:   #15803d;
+  --success-lt:#dcfce7;
+  --radius:    6px;
+  --font-head: 'DM Serif Display', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --shadow:    0 1px 4px rgba(0,0,0,.08);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.sidebar {
+  position: fixed; top: 0; left: 0;
+  width: 220px; height: 100vh;
+  background: var(--text);
+  padding: 28px 0;
+  display: flex; flex-direction: column;
+  z-index: 10;
+}
+.logo {
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  color: var(--bg);
+  padding: 0 24px 24px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+  letter-spacing: -.01em;
+}
+.logo span { display: block; font-size: .7rem; font-family: var(--font-body); font-weight: 300; color: rgba(255,255,255,.45); margin-top: 2px; letter-spacing: .06em; text-transform: uppercase; }
+nav { flex: 1; padding: 16px 0; }
+.nav-section { font-size: .65rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.35); padding: 12px 24px 6px; }
+nav a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 24px; font-size: .875rem; font-weight: 400;
+  color: rgba(255,255,255,.65); text-decoration: none;
+  transition: background .15s, color .15s;
+  cursor: pointer;
+}
+nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
+nav a.active { background: var(--accent); color: #fff; }
+nav a .icon { font-size: 1rem; width: 18px; text-align: center; }
+.status-bar {
+  padding: 16px 24px;
+  border-top: 1px solid rgba(255,255,255,.1);
+  font-size: .7rem; color: rgba(255,255,255,.4);
+}
+.status-dot {
+  display: inline-block; width: 6px; height: 6px;
+  border-radius: 50%; background: #4caf50; margin-right: 6px;
+  vertical-align: middle;
+}
+.main { margin-left: 220px; padding: 36px 40px; min-height: 100vh; }
+.page { display: none; }
+.page.active { display: block; animation: fadein .2s ease; }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ============================================================
+   TIPOGRAFIA
+   ============================================================ */
+.page-title {
+  font-family: var(--font-head);
+  font-size: 2rem; font-weight: 400;
+  letter-spacing: -.02em; margin-bottom: 4px;
+}
+.page-sub { font-size: .85rem; color: var(--muted); margin-bottom: 28px; }
+h2 { font-family: var(--font-head); font-size: 1.25rem; font-weight: 400; margin-bottom: 16px; }
+
+/* ============================================================
+   STAT CARDS
+   ============================================================ */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 18px;
+  border-left: 3px solid transparent;
+}
+.stat-card.green  { border-left-color: var(--success); }
+.stat-card.blue   { border-left-color: var(--info); }
+.stat-card.red    { border-left-color: var(--danger); }
+.stat-card.purple { border-left-color: #7c3aed; }
+.stat-label { font-size: .7rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.stat-value { font-size: 1.75rem; font-family: var(--font-mono); font-weight: 500; line-height: 1; }
+.stat-value.green  { color: var(--success); }
+.stat-value.red    { color: var(--danger); }
+.stat-value.blue   { color: var(--info); }
+.stat-value.purple { color: #7c3aed; }
+.stat-sub { font-size: .7rem; color: var(--muted); margin-top: 4px; }
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 20px;
+  box-shadow: var(--shadow);
+}
+.card-header {
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  font-size: .8rem; font-weight: 500; letter-spacing: .03em;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-body { padding: 20px; }
+
+/* ============================================================
+   CHARTS GRID
+   ============================================================ */
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.charts-grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 20px; }
+.chart-container { position: relative; height: 220px; }
+.chart-container-sm { position: relative; height: 180px; }
+
+/* ============================================================
+   FORMULARIOS
+   ============================================================ */
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.form-grid.cols3 { grid-template-columns: repeat(3, 1fr); }
+.form-grid.cols1 { grid-template-columns: 1fr; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field.span2 { grid-column: span 2; }
+label { font-size: .75rem; font-weight: 500; color: var(--muted); letter-spacing: .02em; }
+input, select, textarea {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 8px 10px; font-size: .875rem; font-family: var(--font-body);
+  background: var(--bg); color: var(--text);
+  transition: border .15s, box-shadow .15s;
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(30,64,175,.1);
+}
+textarea { resize: vertical; min-height: 70px; }
+
+/* ============================================================
+   BOTONES
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 16px; border-radius: var(--radius);
+  font-size: .8rem; font-weight: 500; font-family: var(--font-body);
+  cursor: pointer; border: 1px solid transparent;
+  transition: background .15s, transform .1s, opacity .15s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: #1e3a8a; }
+.btn-danger  { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-danger:hover { background: #991b1b; }
+.btn-ghost  { background: transparent; color: var(--text); border-color: var(--border); }
+.btn-ghost:hover { background: var(--bg); }
+.btn-warn   { background: var(--warn-lt); color: var(--warn); border-color: #e0c080; }
+.btn-warn:hover { background: #f5e8b8; }
+.btn-sm { padding: 5px 10px; font-size: .75rem; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ============================================================
+   TABLA
+   ============================================================ */
+.search-bar { display: flex; gap: 8px; margin-bottom: 16px; }
+.search-bar input { flex: 1; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+thead th {
+  text-align: left; padding: 9px 12px;
+  font-size: .65rem; font-weight: 500; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--bg); }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 20px;
+  font-size: .7rem; font-weight: 500;
+}
+.badge-green  { background: var(--success-lt); color: var(--success); }
+.badge-red    { background: var(--danger-lt);  color: var(--danger); }
+.badge-blue   { background: var(--info-lt);    color: var(--info); }
+.badge-warn   { background: var(--warn-lt);    color: var(--warn); }
+.badge-purple { background: #f3e8ff; color: #7c3aed; }
+.mono { font-family: var(--font-mono); font-size: .8rem; }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+#toast-container { position: fixed; top: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
+.toast { padding: 12px 16px; border-radius: var(--radius); font-size: .83rem; font-weight: 500; max-width: 320px; box-shadow: 0 4px 16px rgba(0,0,0,.15); animation: slide-in .2s ease; }
+@keyframes slide-in { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+.toast-ok   { background: var(--success); color: #fff; }
+.toast-err  { background: var(--danger);  color: #fff; }
+.toast-info { background: var(--info);    color: #fff; }
+
+/* ============================================================
+   PAGINACION
+   ============================================================ */
+.pagination { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .8rem; color: var(--muted); }
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border-radius: var(--radius); width: 480px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.modal-header h3 { font-family: var(--font-head); font-size: 1.1rem; font-weight: 400; }
+.modal-close { background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--muted); line-height: 1; }
+.modal-close:hover { color: var(--text); }
+.modal-body { padding: 22px; }
+.modal-foot { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* ============================================================
+   BARRA HORIZONTAL SIMPLE
+   ============================================================ */
+.bar-list { display: flex; flex-direction: column; gap: 10px; }
+.bar-item { display: flex; flex-direction: column; gap: 4px; }
+.bar-label { display: flex; justify-content: space-between; font-size: .78rem; }
+.bar-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.bar-fill  { height: 100%; background: var(--accent); border-radius: 4px; transition: width .6s ease; }
+
+/* ============================================================
+   TOP LISTA
+   ============================================================ */
+.top-list { list-style: none; }
+.top-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .82rem; }
+.top-list li:last-child { border-bottom: none; }
+.top-rank { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-lt); color: var(--accent); font-size: .7rem; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.top-rank.gold   { background: #fef9c3; color: #854d0e; }
+.top-rank.silver { background: #f1f5f9; color: #475569; }
+.top-rank.bronze { background: #fef3c7; color: #92400e; }
+</style>
+</head>
+<body>
+
+<!-- URLs de los backends — ajustar si es necesario -->
+<script>
+  const API_LIBROS   = 'http://localhost:8000';
+  const API_USUARIOS = 'http://localhost:8001';
+</script>
+
+<div id="toast-container"></div>
+
+<!-- ========== SIDEBAR ========== -->
+<aside class="sidebar">
+  <div class="logo">Biblioteca<span>Sistema de gestión v1.0</span></div>
+  <nav>
+    <div class="nav-section">General</div>
+    <a class="active" onclick="showPage('dashboard')"><span class="icon">◈</span> Dashboard</a>
+    <a onclick="showPage('reportes')"><span class="icon">▦</span> Reportes</a>
+
+    <div class="nav-section">Catálogo</div>
+    <a onclick="showPage('libros')"><span class="icon">◫</span> Libros</a>
+    <a onclick="showPage('agregar-libro')"><span class="icon">＋</span> Agregar libro</a>
+
+    <div class="nav-section">Préstamos</div>
+    <a onclick="showPage('prestamos')"><span class="icon">◷</span> Préstamos activos</a>
+    <a onclick="showPage('nuevo-prestamo')"><span class="icon">↗</span> Nuevo préstamo</a>
+    <a onclick="showPage('devolucion')"><span class="icon">↩</span> Registrar devolución</a>
+
+    <div class="nav-section">Usuarios</div>
+    <a onclick="showPage('usuarios')"><span class="icon">◉</span> Usuarios</a>
+    <a onclick="showPage('agregar-usuario')"><span class="icon">＋</span> Agregar usuario</a>
+  </nav>
+  <div class="status-bar">
+    <div><span class="status-dot" id="dot-libros"></span>libros.py :8000</div>
+    <div style="margin-top:4px"><span class="status-dot" id="dot-usuarios"></span>usuarios.py :8001</div>
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- =====================================================================
+     PÁGINA: DASHBOARD
+     ===================================================================== -->
+<div id="dashboard" class="page active">
+  <div class="page-title">Dashboard</div>
+  <div class="page-sub">Resumen general del estado del sistema</div>
+
+  <div class="stats-grid">
+    <div class="stat-card green">
+      <div class="stat-label">Títulos en catálogo</div>
+      <div class="stat-value green" id="dash-titulos">—</div>
+      <div class="stat-sub" id="dash-titulos-sub"></div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Ejemplares disponibles</div>
+      <div class="stat-value blue" id="dash-disponibles">—</div>
+      <div class="stat-sub" id="dash-disponibles-sub"></div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Préstamos activos</div>
+      <div class="stat-value red" id="dash-prestamos">—</div>
+      <div class="stat-sub" id="dash-prestamos-sub"></div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-label">Usuarios registrados</div>
+      <div class="stat-value purple" id="dash-usuarios">—</div>
+      <div class="stat-sub" id="dash-usuarios-sub"></div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="card">
+      <div class="card-header">Distribución del inventario</div>
+      <div class="card-body">
+        <div class="chart-container"><canvas id="chart-inventario"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Estado de usuarios</div>
+      <div class="card-body">
+        <div class="chart-container"><canvas id="chart-usuarios"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="card">
+      <div class="card-header">Estado del inventario — detalle</div>
+      <div class="card-body">
+        <div class="bar-list" id="dash-bars">
+          <div class="bar-item">
+            <div class="bar-label"><span>Disponibles</span><span id="bar-disp-txt">0</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bar-disp" style="width:0%;background:var(--success)"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label"><span>Prestados</span><span id="bar-prest-txt">0</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bar-prest" style="width:0%;background:var(--danger)"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label"><span>Títulos agotados</span><span id="bar-agot-txt">0</span></div>
+            <div class="bar-track"><div class="bar-fill" id="bar-agot" style="width:0%;background:var(--warn)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Acciones rápidas</div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-primary" onclick="showPage('nuevo-prestamo')">↗ Registrar préstamo</button>
+        <button class="btn btn-warn"    onclick="showPage('devolucion')">↩ Registrar devolución</button>
+        <button class="btn btn-ghost"   onclick="showPage('agregar-libro')">＋ Agregar libro al catálogo</button>
+        <button class="btn btn-ghost"   onclick="showPage('agregar-usuario')">＋ Registrar nuevo usuario</button>
+        <button class="btn btn-ghost"   onclick="showPage('reportes')">▦ Ver reportes completos</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     PÁGINA: REPORTES / ESTADÍSTICAS
+     ===================================================================== -->
+<div id="reportes" class="page">
+  <div class="page-title">Reportes y estadísticas</div>
+  <div class="page-sub">Análisis detallado del sistema de biblioteca</div>
+
+  <div class="stats-grid">
+    <div class="stat-card green">
+      <div class="stat-label">Total ejemplares</div>
+      <div class="stat-value green" id="rep-total-ej">—</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Préstamos históricos</div>
+      <div class="stat-value blue" id="rep-historico">—</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">Títulos agotados</div>
+      <div class="stat-value red" id="rep-agotados">—</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-label">% Ocupación</div>
+      <div class="stat-value purple" id="rep-ocupacion">—</div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="card">
+      <div class="card-header">Libros más prestados (top 8)</div>
+      <div class="card-body">
+        <div class="chart-container"><canvas id="chart-top-libros"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Distribución por género</div>
+      <div class="card-body">
+        <div class="chart-container"><canvas id="chart-generos"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="card">
+      <div class="card-header">Stock disponible vs total por género</div>
+      <div class="card-body">
+        <div class="chart-container"><canvas id="chart-stock-genero"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Usuarios más activos</div>
+      <div class="card-body">
+        <ul class="top-list" id="lista-top-usuarios"><li style="color:var(--muted)">Cargando...</li></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     PÁGINA: CATÁLOGO DE LIBROS
+     ===================================================================== -->
+<div id="libros" class="page">
+  <div class="page-title">Catálogo de libros</div>
+  <div class="page-sub">Todos los títulos registrados en la biblioteca</div>
+
+  <div class="card">
+    <div class="card-header">
+      Buscar y filtrar
+      <div style="display:flex;gap:8px">
+        <select id="filtro-disponibles" style="font-size:.75rem;padding:4px 8px;width:auto" onchange="loadLibros()">
+          <option value="">Todos</option>
+          <option value="true">Solo disponibles</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="loadLibros()">Actualizar</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="search-bar">
+        <input id="buscar-libro" placeholder="Buscar por título, autor o género..." oninput="debounce(buscarLibros, 400)()">
+        <button class="btn btn-primary" onclick="buscarLibros()">Buscar</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Título</th><th>Autor</th><th>Género</th>
+              <th>ISBN</th><th>Año</th><th>Total</th><th>Disponibles</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-libros"><tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pag-libros"></div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     PÁGINA: AGREGAR LIBRO
+     ===================================================================== -->
+<div id="agregar-libro" class="page">
+  <div class="page-title">Agregar libro</div>
+  <div class="page-sub">Registrar un nuevo título en el catálogo</div>
+
+  <div class="card">
+    <div class="card-header">Datos del libro</div>
+    <div class="card-body">
+      <form id="form-libro" onsubmit="submitLibro(event)">
+        <div class="form-grid">
+          <div class="field span2">
+            <label>Título *</label>
+            <input name="titulo" required maxlength="200" placeholder="Título completo del libro">
+          </div>
+          <div class="field">
+            <label>Autor *</label>
+            <input name="autor" required maxlength="200" placeholder="Nombre del autor">
+          </div>
+          <div class="field">
+            <label>Género *</label>
+            <input name="genero" required maxlength="100" placeholder="Ej: Novela, Ciencia, Historia">
+          </div>
+          <div class="field">
+            <label>ISBN *</label>
+            <input name="isbn" required minlength="10" maxlength="20" placeholder="ISBN-10 o ISBN-13" class="mono">
+          </div>
+          <div class="field">
+            <label>Año de publicación *</label>
+            <input name="anio_publicacion" type="number" required min="1000" max="2100" placeholder="Ej: 1967">
+          </div>
+          <div class="field">
+            <label>Cantidad de ejemplares *</label>
+            <input name="stock_total" type="number" required min="1" max="500" value="1">
+          </div>
+        </div>
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary">Guardar libro</button>
+          <button type="reset"  class="btn btn-ghost">Limpiar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     PÁGINA: PRÉSTAMOS ACTIVOS
+     ===================================================================== -->
+<div id="prestamos" class="page">
+  <div class="page-title">Préstamos activos</div>
+  <div class="page-sub">Libros actualmente fuera de la biblioteca</div>
+
+  <div class="card">
+    <div class="card-header">
+      Listado de préstamos
+      <button class="btn btn-ghost btn-sm" onclick="loadPrestamos()">Actualizar</button>
+    </div>
+    <div class="card-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Libro</th><th>ISBN</th><th>Usuario ID</th>
+              <th>Fecha préstamo</th><th>Días activo</th><th>Estado</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-prestamos"><tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     PÁGINA: NUEVO PRÉSTAMO
+     ===================================================================== -->
+<div id="nuevo-prestamo" class="page">
+  <div class="page-title">Nuevo préstamo</div>
+  <div class="page-sub">Registrar la entrega de un libro a un usuario</div>
+
+  <div class="card">
+    <div class="card-header">Datos del préstamo</div>
+    <div class="card-body">
+      <form id="form-prestamo" onsubmit="submitPrestamo(event)">
+        <div class="form-grid">
+          <div class="field">
+            <label>ID del libro *</label>
+            <input name="libro_id" type="number" required min="1" placeholder="ID del libro a prestar" oninput="debounce(previewPrestamo,500)()">
+          </div>
+          <div class="field">
+            <label>ID del usuario *</label>
+            <input name="usuario_id" type="number" required min="1" placeholder="ID del usuario" oninput="debounce(previewPrestamo,500)()">
+          </div>
+        </div>
+        <div id="preview-libro"   style="margin-top:12px;display:none"></div>
+        <div id="preview-usuario" style="margin-top:8px;display:none"></div>
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary">Registrar préstamo</button>
+          <button type="button" class="btn btn-ghost" onclick="previewPrestamo()">Verificar disponibilidad</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     PÁGINA: DEVOLUCIÓN
+     ===================================================================== -->
+<div id="devolucion" class="page">
+  <div class="page-title">Registrar devolución</div>
+  <div class="page-sub">Cerrar un préstamo activo y devolver el ejemplar al catálogo</div>
+
+  <div class="card">
+    <div class="card-header">Datos de la devolución</div>
+    <div class="card-body">
+      <form id="form-devolucion" onsubmit="submitDevolucion(event)">
+        <div class="form-grid cols1">
+          <div class="field">
+            <label>ID del préstamo *</label>
+            <input name="prestamo_id" type="number" required min="1" placeholder="ID del préstamo a cerrar">
+          </div>
+        </div>
+        <div id="preview-prestamo" style="margin-top:12px;display:none"></div>
+        <div class="btn-group">
+          <button type="submit" class="btn btn-warn">Confirmar devolución</button>
+          <button type="button" class="btn btn-ghost" onclick="buscarPrestamo()">Buscar préstamo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     PÁGINA: USUARIOS
+     ===================================================================== -->
+<div id="usuarios" class="page">
+  <div class="page-title">Usuarios</div>
+  <div class="page-sub">Personas registradas en el sistema</div>
+
+  <div class="card">
+    <div class="card-header">
+      Buscar usuarios
+      <div style="display:flex;gap:8px">
+        <select id="filtro-activos" style="font-size:.75rem;padding:4px 8px;width:auto" onchange="loadUsuarios()">
+          <option value="">Todos</option>
+          <option value="true">Solo activos</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="loadUsuarios()">Actualizar</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="search-bar">
+        <input id="buscar-usuario" placeholder="Buscar por nombre, apellido o email..." oninput="debounce(buscarUsuarios, 400)()">
+        <button class="btn btn-primary" onclick="buscarUsuarios()">Buscar</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Estado</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-usuarios"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pag-usuarios"></div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     PÁGINA: AGREGAR USUARIO
+     ===================================================================== -->
+<div id="agregar-usuario" class="page">
+  <div class="page-title">Agregar usuario</div>
+  <div class="page-sub">Registrar una nueva persona en el sistema (ID manual)</div>
+
+  <div class="card">
+    <div class="card-header">Datos del usuario</div>
+    <div class="card-body">
+      <form id="form-usuario" onsubmit="submitUsuario(event)">
+        <div class="form-grid">
+          <div class="field">
+            <label>ID * (número entero, único)</label>
+            <input name="id" type="number" required min="1" placeholder="ID del usuario">
+          </div>
+          <div class="field">
+            <label>Nombre *</label>
+            <input name="nombre" required maxlength="100" placeholder="Nombre de pila">
+          </div>
+          <div class="field">
+            <label>Apellido *</label>
+            <input name="apellido" required maxlength="100" placeholder="Apellido(s)">
+          </div>
+          <div class="field span2">
+            <label>Correo electrónico *</label>
+            <input name="email" type="email" required maxlength="150" placeholder="nombre@dominio.com">
+          </div>
+          <div class="field">
+            <label>Teléfono</label>
+            <input name="telefono" maxlength="20" placeholder="Número de contacto">
+          </div>
+        </div>
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary">Guardar usuario</button>
+          <button type="reset"  class="btn btn-ghost">Limpiar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     MODAL: Editar libro
+     ===================================================================== -->
+<div id="modal-libro" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Editar libro</h3>
+      <button class="modal-close" onclick="closeModal('modal-libro')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-editar-libro">
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <div class="field span2"><label>Título</label><input name="titulo" required></div>
+          <div class="field"><label>Autor</label><input name="autor" required></div>
+          <div class="field"><label>Género</label><input name="genero" required></div>
+          <div class="field"><label>ISBN</label><input name="isbn" required class="mono"></div>
+          <div class="field"><label>Año</label><input name="anio_publicacion" type="number"></div>
+          <div class="field"><label>Stock total</label><input name="stock_total" type="number" min="1"></div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-libro')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEdicionLibro()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     MODAL: Editar usuario
+     ===================================================================== -->
+<div id="modal-usuario" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Editar usuario</h3>
+      <button class="modal-close" onclick="closeModal('modal-usuario')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-editar-usuario">
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <div class="field">
+            <label>ID (no editable)</label>
+            <input name="id_display" readonly disabled style="background:#eef2ff;">
+          </div>
+          <div class="field"><label>Nombre</label><input name="nombre" required></div>
+          <div class="field"><label>Apellido</label><input name="apellido" required></div>
+          <div class="field span2"><label>Email</label><input name="email" type="email" required></div>
+          <div class="field"><label>Teléfono</label><input name="telefono"></div>
+          <div class="field">
+            <label>Estado</label>
+            <select name="activo">
+              <option value="true">Activo</option>
+              <option value="false">Inactivo</option>
+            </select>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('modal-usuario')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEdicionUsuario()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     JAVASCRIPT
+     ===================================================================== -->
+<script>
+/* ------------------------------------------------------------------ */
+/*  UTILIDADES                                                          */
+/* ------------------------------------------------------------------ */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const link = [...document.querySelectorAll('nav a')].find(a => a.getAttribute('onclick')?.includes(`'${id}'`));
+  if (link) link.classList.add('active');
+  if (id === 'dashboard')   loadDashboard();
+  if (id === 'reportes')    loadReportes();
+  if (id === 'libros')      loadLibros();
+  if (id === 'prestamos')   loadPrestamos();
+  if (id === 'usuarios')    loadUsuarios();
+}
+
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+const _timers = {};
+function debounce(fn, ms) {
+  return function() {
+    clearTimeout(_timers[fn.name]);
+    _timers[fn.name] = setTimeout(fn, ms);
+  };
+}
+
+async function api(base, path, opts = {}) {
+  const res = await fetch(base + path, {
+    headers: { 'Content-Type': 'application/json', ...opts.headers },
+    ...opts
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || `Error ${res.status}`);
+  return data;
+}
+
+function fmt(dt) {
+  if (!dt) return '—';
+  return new Date(dt + (dt.endsWith('Z') ? '' : 'Z')).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function diasDesde(dt) {
+  if (!dt) return 0;
+  const ms = Date.now() - new Date(dt + (dt.endsWith('Z') ? '' : 'Z')).getTime();
+  return Math.floor(ms / 86400000);
+}
+
+/* ------------------------------------------------------------------ */
+/*  STATUS CHECK                                                        */
+/* ------------------------------------------------------------------ */
+async function checkStatus() {
+  for (const [dot, base] of [['dot-libros', API_LIBROS], ['dot-usuarios', API_USUARIOS]]) {
+    try {
+      await fetch(base + '/health');
+      document.getElementById(dot).style.background = '#4caf50';
+    } catch {
+      document.getElementById(dot).style.background = '#f44336';
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  GESTIÓN DE GRÁFICAS — instancias para destruir antes de redibujar  */
+/* ------------------------------------------------------------------ */
+const _charts = {};
+function crearChart(id, config) {
+  if (_charts[id]) { _charts[id].destroy(); }
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  _charts[id] = new Chart(ctx, config);
+}
+
+const COLORES = [
+  '#1e40af','#0369a1','#15803d','#b91c1c','#b45309',
+  '#7c3aed','#0e7490','#9f1239','#166534','#92400e'
+];
+
+/* ------------------------------------------------------------------ */
+/*  DASHBOARD                                                           */
+/* ------------------------------------------------------------------ */
+async function loadDashboard() {
+  try {
+    const [stats, uStats] = await Promise.all([
+      api(API_LIBROS, '/stats/'),
+      api(API_USUARIOS, '/stats/')
+    ]);
+    const c = stats.catalogo, p = stats.prestamos;
+
+    document.getElementById('dash-titulos').textContent     = c.total_titulos;
+    document.getElementById('dash-disponibles').textContent = c.ejemplares_disponibles;
+    document.getElementById('dash-prestamos').textContent   = p.activos_ahora;
+    document.getElementById('dash-usuarios').textContent    = uStats.total_usuarios;
+
+    document.getElementById('dash-titulos-sub').textContent     = `${c.total_ejemplares} ejemplares en total`;
+    document.getElementById('dash-disponibles-sub').textContent = `de ${c.total_ejemplares} ejemplares`;
+    document.getElementById('dash-prestamos-sub').textContent   = `${p.total_historico} préstamos históricos`;
+    document.getElementById('dash-usuarios-sub').textContent    = `${uStats.usuarios_activos} activos / ${uStats.usuarios_inactivos} inactivos`;
+
+    const total = c.total_ejemplares || 1;
+    document.getElementById('bar-disp').style.width     = Math.round(c.ejemplares_disponibles / total * 100) + '%';
+    document.getElementById('bar-prest').style.width    = Math.round(c.ejemplares_prestados   / total * 100) + '%';
+    document.getElementById('bar-agot').style.width     = Math.round(c.titulos_agotados       / (c.total_titulos || 1) * 100) + '%';
+    document.getElementById('bar-disp-txt').textContent  = c.ejemplares_disponibles;
+    document.getElementById('bar-prest-txt').textContent = c.ejemplares_prestados;
+    document.getElementById('bar-agot-txt').textContent  = c.titulos_agotados;
+
+    // Gráfica de dona — inventario
+    crearChart('chart-inventario', {
+      type: 'doughnut',
+      data: {
+        labels: ['Disponibles', 'Prestados'],
+        datasets: [{
+          data: [c.ejemplares_disponibles, c.ejemplares_prestados],
+          backgroundColor: ['#15803d', '#b91c1c'],
+          borderWidth: 2, borderColor: '#fff'
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { font: { size: 12 } } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} ejemplares` } }
+        }
+      }
+    });
+
+    // Gráfica de dona — usuarios
+    crearChart('chart-usuarios', {
+      type: 'doughnut',
+      data: {
+        labels: ['Activos', 'Inactivos'],
+        datasets: [{
+          data: [uStats.usuarios_activos, uStats.usuarios_inactivos],
+          backgroundColor: ['#1e40af', '#cbd5e1'],
+          borderWidth: 2, borderColor: '#fff'
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { font: { size: 12 } } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} usuarios` } }
+        }
+      }
+    });
+
+  } catch (e) {
+    toast('Error cargando dashboard: ' + e.message, 'err');
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  REPORTES                                                            */
+/* ------------------------------------------------------------------ */
+async function loadReportes() {
+  try {
+    const [stats, librosData, prestamosData, usuariosData] = await Promise.all([
+      api(API_LIBROS,   '/stats/'),
+      api(API_LIBROS,   '/libros/?limit=100'),
+      api(API_LIBROS,   '/prestamos/?solo_activos=false&limit=200'),
+      api(API_USUARIOS, '/usuarios/?limit=100')
+    ]);
+
+    const c = stats.catalogo, p = stats.prestamos;
+    const ocupacion = c.total_ejemplares > 0
+      ? Math.round(c.ejemplares_prestados / c.total_ejemplares * 100) : 0;
+
+    document.getElementById('rep-total-ej').textContent  = c.total_ejemplares;
+    document.getElementById('rep-historico').textContent = p.total_historico;
+    document.getElementById('rep-agotados').textContent  = c.titulos_agotados;
+    document.getElementById('rep-ocupacion').textContent = ocupacion + '%';
+
+    // --- Libros más prestados ---
+    const contadorLibros = {};
+    for (const pr of prestamosData.prestamos) {
+      const key = pr.titulo_libro || `Libro #${pr.libro_id}`;
+      contadorLibros[key] = (contadorLibros[key] || 0) + 1;
+    }
+    const topLibros = Object.entries(contadorLibros)
+      .sort((a,b) => b[1]-a[1]).slice(0, 8);
+
+    crearChart('chart-top-libros', {
+      type: 'bar',
+      data: {
+        labels: topLibros.map(([t]) => t.length > 22 ? t.slice(0,22)+'…' : t),
+        datasets: [{
+          label: 'Préstamos',
+          data: topLibros.map(([,v]) => v),
+          backgroundColor: COLORES.slice(0, topLibros.length),
+          borderRadius: 4
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, ticks: { stepSize: 1 } },
+          y: { ticks: { font: { size: 11 } } }
+        }
+      }
+    });
+
+    // --- Distribución por género ---
+    const porGenero = {};
+    for (const l of librosData.libros) {
+      porGenero[l.genero] = (porGenero[l.genero] || 0) + 1;
+    }
+    const generos = Object.entries(porGenero).sort((a,b)=>b[1]-a[1]);
+    crearChart('chart-generos', {
+      type: 'pie',
+      data: {
+        labels: generos.map(([g]) => g),
+        datasets: [{
+          data: generos.map(([,v]) => v),
+          backgroundColor: COLORES,
+          borderWidth: 2, borderColor: '#fff'
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'right', labels: { font: { size: 11 } } } }
+      }
+    });
+
+    // --- Stock disponible vs total por género ---
+    const stockGenero = {};
+    for (const l of librosData.libros) {
+      if (!stockGenero[l.genero]) stockGenero[l.genero] = { total: 0, disponible: 0 };
+      stockGenero[l.genero].total      += l.stock_total;
+      stockGenero[l.genero].disponible += l.stock_disponible;
+    }
+    const sgEntries = Object.entries(stockGenero).sort((a,b)=>b[1].total-a[1].total).slice(0,7);
+    crearChart('chart-stock-genero', {
+      type: 'bar',
+      data: {
+        labels: sgEntries.map(([g]) => g),
+        datasets: [
+          { label: 'Total', data: sgEntries.map(([,v])=>v.total), backgroundColor: '#bfdbfe', borderRadius: 4 },
+          { label: 'Disponible', data: sgEntries.map(([,v])=>v.disponible), backgroundColor: '#1e40af', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' } },
+        scales: { x: { stacked: false }, y: { beginAtZero: true } }
+      }
+    });
+
+    // --- Top usuarios activos ---
+    const contadorUsuarios = {};
+    for (const pr of prestamosData.prestamos) {
+      contadorUsuarios[pr.usuario_id] = (contadorUsuarios[pr.usuario_id] || 0) + 1;
+    }
+    const topUsuarios = Object.entries(contadorUsuarios)
+      .sort((a,b)=>b[1]-a[1]).slice(0,8);
+
+    // Enriquecer con nombre si está disponible
+    const usuarioMap = {};
+    for (const u of usuariosData.usuarios) usuarioMap[u.id] = `${u.nombre} ${u.apellido}`;
+
+    const rankClases = ['gold','silver','bronze'];
+    document.getElementById('lista-top-usuarios').innerHTML = topUsuarios.map(([uid, cnt], i) => {
+      const nombre = usuarioMap[uid] || `Usuario #${uid}`;
+      const cls = rankClases[i] || '';
+      return `<li>
+        <span class="top-rank ${cls}">${i+1}</span>
+        <span style="flex:1;font-weight:500">${nombre}</span>
+        <span class="badge badge-blue">${cnt} préstamo${cnt>1?'s':''}</span>
+      </li>`;
+    }).join('');
+
+  } catch (e) {
+    toast('Error cargando reportes: ' + e.message, 'err');
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  LIBROS                                                              */
+/* ------------------------------------------------------------------ */
+let librosOffset = 0;
+
+async function loadLibros(offset = 0) {
+  librosOffset = offset;
+  const solo = document.getElementById('filtro-disponibles').value;
+  const params = new URLSearchParams({ offset, limit: 15 });
+  if (solo) params.set('solo_disponibles', solo);
+  try {
+    const data = await api(API_LIBROS, '/libros/?' + params);
+    renderTablaLibros(data.libros);
+    renderPaginacion('pag-libros', data.total, offset, 15, loadLibros);
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function buscarLibros() {
+  const q = document.getElementById('buscar-libro').value.trim();
+  if (!q) return loadLibros();
+  try {
+    const data = await api(API_LIBROS, `/libros/search/?q=${encodeURIComponent(q)}&limit=50`);
+    renderTablaLibros(data.libros);
+    document.getElementById('pag-libros').innerHTML = `${data.total} resultado(s)`;
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+function renderTablaLibros(libros) {
+  const tb = document.getElementById('tabla-libros');
+  if (!libros.length) {
+    tb.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px">Sin resultados</td></tr>';
+    return;
+  }
+  tb.innerHTML = libros.map(l => `
+    <tr>
+      <td class="mono">${l.id}</td>
+      <td style="font-weight:500;max-width:200px">${l.titulo}</td>
+      <td>${l.autor}</td>
+      <td><span class="badge badge-blue">${l.genero}</span></td>
+      <td class="mono">${l.isbn}</td>
+      <td>${l.anio_publicacion}</td>
+      <td>${l.stock_total}</td>
+      <td><span class="badge ${l.stock_disponible > 0 ? 'badge-green' : 'badge-red'}">${l.stock_disponible}</span></td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="abrirEdicionLibro(${l.id})">Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarLibro(${l.id}, '${l.titulo.replace(/'/g,"\\'")}')">Eliminar</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function submitLibro(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = {
+    titulo:           fd.get('titulo'),
+    autor:            fd.get('autor'),
+    genero:           fd.get('genero'),
+    isbn:             fd.get('isbn'),
+    anio_publicacion: parseInt(fd.get('anio_publicacion')),
+    stock_total:      parseInt(fd.get('stock_total')),
+    stock_disponible: parseInt(fd.get('stock_total'))
+  };
+  try {
+    await api(API_LIBROS, '/libros/', { method: 'POST', body: JSON.stringify(payload) });
+    toast('Libro agregado correctamente', 'ok');
+    e.target.reset();
+    showPage('libros');
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function abrirEdicionLibro(id) {
+  try {
+    const l = await api(API_LIBROS, `/libros/${id}`);
+    const f = document.getElementById('form-editar-libro');
+    f.querySelector('[name=id]').value = l.id;
+    f.titulo.value           = l.titulo;
+    f.autor.value            = l.autor;
+    f.genero.value           = l.genero;
+    f.isbn.value             = l.isbn;
+    f.anio_publicacion.value = l.anio_publicacion;
+    f.stock_total.value      = l.stock_total;
+    openModal('modal-libro');
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function guardarEdicionLibro() {
+  const f = document.getElementById('form-editar-libro');
+  const payload = {
+    titulo:           f.titulo.value,
+    autor:            f.autor.value,
+    genero:           f.genero.value,
+    isbn:             f.isbn.value,
+    anio_publicacion: parseInt(f.anio_publicacion.value),
+    stock_total:      parseInt(f.stock_total.value)
+  };
+  try {
+    await api(API_LIBROS, `/libros/${f.querySelector('[name=id]').value}`, {
+      method: 'PATCH', body: JSON.stringify(payload)
+    });
+    toast('Libro actualizado', 'ok');
+    closeModal('modal-libro');
+    loadLibros(librosOffset);
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function eliminarLibro(id, titulo) {
+  if (!confirm(`¿Eliminar "${titulo}"?\nEsta acción es permanente.`)) return;
+  try {
+    await api(API_LIBROS, `/libros/${id}`, { method: 'DELETE' });
+    toast('Libro eliminado', 'ok');
+    loadLibros(librosOffset);
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+/* ------------------------------------------------------------------ */
+/*  PRÉSTAMOS                                                           */
+/* ------------------------------------------------------------------ */
+async function loadPrestamos() {
+  try {
+    const data = await api(API_LIBROS, '/prestamos/?solo_activos=true&limit=100');
+    const tb = document.getElementById('tabla-prestamos');
+    if (!data.prestamos.length) {
+      tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">No hay préstamos activos</td></tr>';
+      return;
+    }
+    tb.innerHTML = data.prestamos.map(p => {
+      const dias = diasDesde(p.fecha_prestamo);
+      const diasClass = dias > 14 ? 'badge-red' : dias > 7 ? 'badge-warn' : 'badge-green';
+      return `<tr>
+        <td class="mono">${p.id}</td>
+        <td style="font-weight:500">${p.titulo_libro || '—'}</td>
+        <td class="mono">${p.isbn_libro || '—'}</td>
+        <td class="mono">${p.usuario_id}</td>
+        <td>${fmt(p.fecha_prestamo)}</td>
+        <td><span class="badge ${diasClass}">${dias}d</span></td>
+        <td><span class="badge badge-red">Activo</span></td>
+        <td><button class="btn btn-warn btn-sm" onclick="devolverPrestamo(${p.id})">Devolver</button></td>
+      </tr>`;
+    }).join('');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function submitPrestamo(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = {
+    libro_id:   parseInt(fd.get('libro_id')),
+    usuario_id: parseInt(fd.get('usuario_id'))
+  };
+  try {
+    const res = await api(API_LIBROS, '/prestamos/', { method: 'POST', body: JSON.stringify(payload) });
+    toast(`Préstamo registrado: "${res.titulo_libro}" para usuario ${res.usuario_id}`, 'ok');
+    e.target.reset();
+    document.getElementById('preview-libro').style.display   = 'none';
+    document.getElementById('preview-usuario').style.display = 'none';
+    showPage('prestamos');
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function previewPrestamo() {
+  const libroId = document.querySelector('#form-prestamo [name=libro_id]').value;
+  const usuId   = document.querySelector('#form-prestamo [name=usuario_id]').value;
+  if (libroId) {
+    try {
+      const l = await api(API_LIBROS, `/libros/${libroId}`);
+      const div = document.getElementById('preview-libro');
+      div.style.display = 'block';
+      div.innerHTML = `<div class="card" style="padding:10px 14px;background:var(--accent-lt);border-color:var(--accent)">
+        <strong>${l.titulo}</strong> — ${l.autor} &nbsp;
+        <span class="badge ${l.stock_disponible > 0 ? 'badge-green' : 'badge-red'}">${l.stock_disponible} disponibles</span>
+      </div>`;
+    } catch { document.getElementById('preview-libro').innerHTML = `<span style="color:var(--danger)">Libro no encontrado</span>`; }
+  }
+  if (usuId) {
+    try {
+      const u = await api(API_USUARIOS, `/usuarios/${usuId}`);
+      const div = document.getElementById('preview-usuario');
+      div.style.display = 'block';
+      div.innerHTML = `<div class="card" style="padding:10px 14px;background:var(--info-lt);border-color:var(--info)">
+        <strong>${u.nombre} ${u.apellido}</strong> — ${u.email} &nbsp;
+        <span class="badge ${u.activo ? 'badge-green' : 'badge-red'}">${u.activo ? 'Activo' : 'Inactivo'}</span>
+      </div>`;
+    } catch { document.getElementById('preview-usuario').innerHTML = `<span style="color:var(--danger)">Usuario no encontrado</span>`; }
+  }
+}
+
+async function buscarPrestamo() {
+  const id = document.querySelector('#form-devolucion [name=prestamo_id]').value;
+  if (!id) return;
+  try {
+    const data = await api(API_LIBROS, `/prestamos/?solo_activos=true&limit=200`);
+    const p = data.prestamos.find(x => x.id == id);
+    const div = document.getElementById('preview-prestamo');
+    div.style.display = 'block';
+    if (p) {
+      div.innerHTML = `<div class="card" style="padding:10px 14px;background:var(--warn-lt);border-color:#e0c080">
+        Libro: <strong>${p.titulo_libro}</strong> | Usuario ID: <strong>${p.usuario_id}</strong> | Prestado: ${fmt(p.fecha_prestamo)}
+      </div>`;
+    } else {
+      div.innerHTML = `<span style="color:var(--danger)">Préstamo activo no encontrado con ID ${id}</span>`;
+    }
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function submitDevolucion(e) {
+  e.preventDefault();
+  const id = new FormData(e.target).get('prestamo_id');
+  try {
+    const res = await api(API_LIBROS, `/prestamos/${id}/devolver`, { method: 'POST' });
+    toast(`Devolución registrada: "${res.titulo_libro}"`, 'ok');
+    e.target.reset();
+    document.getElementById('preview-prestamo').style.display = 'none';
+    showPage('prestamos');
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function devolverPrestamo(id) {
+  if (!confirm(`¿Confirmar devolución del préstamo ID ${id}?`)) return;
+  try {
+    const res = await api(API_LIBROS, `/prestamos/${id}/devolver`, { method: 'POST' });
+    toast(`Devolución: "${res.titulo_libro}"`, 'ok');
+    loadPrestamos();
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+/* ------------------------------------------------------------------ */
+/*  USUARIOS                                                            */
+/* ------------------------------------------------------------------ */
+let usuariosOffset = 0;
+
+async function loadUsuarios(offset = 0) {
+  usuariosOffset = offset;
+  const solo = document.getElementById('filtro-activos').value;
+  const params = new URLSearchParams({ offset, limit: 15 });
+  if (solo) params.set('solo_activos', solo);
+  try {
+    const data = await api(API_USUARIOS, '/usuarios/?' + params);
+    renderTablaUsuarios(data.usuarios);
+    renderPaginacion('pag-usuarios', data.total, offset, 15, loadUsuarios);
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function buscarUsuarios() {
+  const q = document.getElementById('buscar-usuario').value.trim();
+  if (!q) return loadUsuarios();
+  try {
+    const data = await api(API_USUARIOS, `/usuarios/search/?q=${encodeURIComponent(q)}&limit=50`);
+    renderTablaUsuarios(data.usuarios);
+    document.getElementById('pag-usuarios').innerHTML = `${data.total} resultado(s)`;
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+function renderTablaUsuarios(usuarios) {
+  const tb = document.getElementById('tabla-usuarios');
+  if (!usuarios.length) {
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">Sin resultados</td></tr>';
+    return;
+  }
+  tb.innerHTML = usuarios.map(u => `
+    <tr>
+      <td class="mono">${u.id}</td>
+      <td style="font-weight:500">${u.nombre} ${u.apellido}</td>
+      <td>${u.email}</td>
+      <td>${u.telefono || '—'}</td>
+      <td><span class="badge ${u.activo ? 'badge-green' : 'badge-red'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="abrirEdicionUsuario(${u.id})">Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarUsuario(${u.id}, '${u.nombre} ${u.apellido}')">Eliminar</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function submitUsuario(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = {
+    id:       parseInt(fd.get('id')),
+    nombre:   fd.get('nombre'),
+    apellido: fd.get('apellido'),
+    email:    fd.get('email'),
+    telefono: fd.get('telefono') || null,
+    activo:   true
+  };
+  try {
+    await api(API_USUARIOS, '/usuarios/', { method: 'POST', body: JSON.stringify(payload) });
+    toast('Usuario registrado', 'ok');
+    e.target.reset();
+    showPage('usuarios');
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function abrirEdicionUsuario(id) {
+  try {
+    const u = await api(API_USUARIOS, `/usuarios/${id}`);
+    const f = document.getElementById('form-editar-usuario');
+    f.querySelector('[name=id]').value = u.id;
+    f.id_display.value = u.id;
+    f.nombre.value     = u.nombre;
+    f.apellido.value   = u.apellido;
+    f.email.value      = u.email;
+    f.telefono.value   = u.telefono || '';
+    f.activo.value     = u.activo.toString();
+    openModal('modal-usuario');
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function guardarEdicionUsuario() {
+  const f = document.getElementById('form-editar-usuario');
+  const payload = {
+    nombre:   f.nombre.value,
+    apellido: f.apellido.value,
+    email:    f.email.value,
+    telefono: f.telefono.value || null,
+    activo:   f.activo.value === 'true'
+  };
+  try {
+    await api(API_USUARIOS, `/usuarios/${f.querySelector('[name=id]').value}`, {
+      method: 'PATCH', body: JSON.stringify(payload)
+    });
+    toast('Usuario actualizado', 'ok');
+    closeModal('modal-usuario');
+    loadUsuarios(usuariosOffset);
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function eliminarUsuario(id, nombre) {
+  if (!confirm(`¿Eliminar al usuario "${nombre}"?\nEsta acción es permanente.`)) return;
+  try {
+    await api(API_USUARIOS, `/usuarios/${id}`, { method: 'DELETE' });
+    toast('Usuario eliminado', 'ok');
+    loadUsuarios(usuariosOffset);
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+/* ------------------------------------------------------------------ */
+/*  PAGINACIÓN                                                          */
+/* ------------------------------------------------------------------ */
+function renderPaginacion(id, total, offset, limit, fn) {
+  const el    = document.getElementById(id);
+  const page  = Math.floor(offset / limit) + 1;
+  const pages = Math.ceil(total / limit) || 1;
+  el.innerHTML = `
+    <button class="btn btn-ghost btn-sm" onclick="${fn.name}(${Math.max(0, offset-limit)})" ${offset===0?'disabled':''}>← Anterior</button>
+    <span>Página ${page} de ${pages} &nbsp;(${total} total)</span>
+    <button class="btn btn-ghost btn-sm" onclick="${fn.name}(${offset+limit})" ${offset+limit>=total?'disabled':''}>Siguiente →</button>`;
+}
+
+/* ------------------------------------------------------------------ */
+/*  INIT                                                                */
+/* ------------------------------------------------------------------ */
+checkStatus();
+setInterval(checkStatus, 30000);
+loadDashboard();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+# =====================================================================
+#  .gitignore — Sistema Biblioteca FastAPI
+# =====================================================================
+
+# Bases de datos SQLite (generadas en tiempo de ejecución)
+*.db
+*.sqlite
+*.sqlite3
+
+# Entornos virtuales Python
+venv/
+.venv/
+env/
+.env/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Distribución / empaquetado
+dist/
+build/
+*.egg-info/
+*.egg
+MANIFEST
+
+# Logs y archivos temporales
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Herramientas de IDE
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+
+# Variables de entorno
+.env
+.env.local
+.env.production
+
+# Caché de pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Caché de mypy / linters
+.mypy_cache/
+.ruff_cache/
